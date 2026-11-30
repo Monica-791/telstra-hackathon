@@ -606,7 +606,7 @@ function posMsg(s, d){
   const pl = S.planned[s.sub], b = best(s);
   if (d.tone === 'fault') return ['fault', 'This terminal is offline', s.fault ? 'Other terminals nearby are fine, so it is not the Telstra network. Check the cable and power, then restart.' : 'Checking the connection…'];
   if (d.tone === 'out' && S.inc[s.sub]) return ['alert', S.inc[s.sub].confirmed ? 'Telstra outage in your area' : 'Possible Telstra outage in your area',
-    (s.active !== 'primary' ? `Switched to ${PLABEL[s.active]} — keep trading.` : b ? 'Switching to backup…' : 'No backup link: use offline mode or another device.') + ' No need to call support.'];
+    (s.active !== 'primary' ? `Switched to ${PLABEL[s.active]} — keep trading.` : b ? ($('optAuto').checked ? 'Switching to backup…' : `Backup available (${PLABEL[b]}) — switch manually.`) : 'No backup link: use offline mode or another device.') + ' No need to call support.'];
   if (d.tone === 'plan') return ['plan', 'Telstra maintenance today', `${hm(pl.start)}–${hm(pl.end)} in your area. ${b ? `We’ll switch to ${PLABEL[b]} at ${hm(pl.failoverAt)}.` : 'No backup link: plan for offline mode.'}`];
   if (d.tone === 'out') return ['', 'Connection dropped', 'Checking whether it’s local or the network…'];
   return ['', 'Ready', s.active !== 'primary' ? `Connected via ${PLABEL[s.active]}` : 'Connected · Telstra 4G'];
