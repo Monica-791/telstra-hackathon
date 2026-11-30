@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Network Outage Nowcasting · live demo</title>
+<title>Root Cause Now · live demo</title>
 <!--
   Live visual demo built on two Telstra APIs (Network Availability, Loss of Connectivity): map, diagnosis, POS screen, decision log and the Telstra calls underneath.
   The connectivity-loss callback payload is ASSUMED. Never put a real Bearer token in this file.
@@ -198,7 +198,7 @@ pre.light{background:#EEF1F7;color:#0A2463}
 <body>
 <header>
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" stroke-width="2.2" stroke-linecap="round" style="width:28px"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
-  <div><h1>Network Outage Nowcasting</h1><div class="sub">Telstra IoT Fest 2026 · EFTPOS outage forecasting</div></div>
+  <div><h1>Root Cause Now</h1><div class="sub">Is it Telstra, or is it us? · Telstra IoT Fest 2026</div></div>
   <div class="sp"></div>
 </header>
 <div class="tab on" id="t2">
@@ -255,7 +255,7 @@ pre.light{background:#EEF1F7;color:#0A2463}
     <div class="stage" id="st4">
       <div class="sh"><span class="n">4</span><b>Action</b><span>decision → action, per root cause</span></div>
       <div class="acts" id="acts"></div>
-      <div class="cmp"><div class="w"><b id="cWith">0</b>payments declined with nowcasting</div><div class="wo"><b id="cWithout">0</b>declined without it (same outage)</div></div>
+      <div class="cmp"><div class="w"><b id="cWith">0</b>payments declined with Root Cause Now</div><div class="wo"><b id="cWithout">0</b>declined without it (same outage)</div></div>
       <div class="cmp c3"><div class="tk"><b id="cProt">0 → 0</b>alerts → terminals protected<small>at detection</small></div><div class="tk"><b id="cTix">0 → 0</b>affected terminals → incidents<small>one ticket per outage</small></div><div class="tk"><b id="cDisp">0</b>dispatches avoided<small>attributed to Telstra</small></div></div>
       <h4 class="lh">Signal → Insight → Decision → Action</h4>
       <div class="stream dlog" id="events"><div class="meta">Nothing yet. Subscribe the fleet or run a scenario.</div></div>
@@ -365,7 +365,7 @@ function emit(type, p){
 // ===================== Telstra: Loss of Connectivity (sandbox format) =====================
 function register(){
   if (S.registered) return; S.registered = true;
-  const dest = 'https://nowcasting.example/telstra/loc-callback';
+  const dest = 'https://rootcausenow.example/telstra/loc-callback';
   const ok = [], errors = [];
   for (const s of S.stores) {
     if (s.msisdn.endsWith('403')) { s.monitored = false; errors.push({ type:'AUTHORIZATION_ERROR', 'message-content':'You do not have access to this device - ' + s.msisdn, status:403, msisdn:s.msisdn, notificationDestination:dest }); }
@@ -417,7 +417,7 @@ function naResponse(k, quiet){
   reason(k, prev);
 }
 
-// ===================== Nowcasting inference =====================
+// ===================== Root Cause Now inference =====================
 function coFailure(k){   // fleet-as-sensor: several devices in one area within 90 s
   const recent = S.seeds[k].filter(sd => T - sd.t < 90).map(sd => S.byId[sd.id]).filter(s => s.cause !== 'device');
   const all = storesIn(k), mon = all.filter(s => s.monitored !== false).length;
