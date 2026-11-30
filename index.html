@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network Outage Nowcasting · live demo</title>
+<!--
+  Live visual demo built on two Telstra APIs (Network Availability, Loss of Connectivity): map, diagnosis, POS screen, decision log and the Telstra calls underneath.
+  The connectivity-loss callback payload is ASSUMED. Never put a real Bearer token in this file.
+-->
+<style>
+:root{--blue:#0050C8;--navy:#0A2463;--yel:#FFC72C;--lyel:#FFF4CC;--lblue:#F0F5FF;--ink:#1A1F36;--muted:#5B6478;--line:#D5DEEE;
+--ok:#1E9E6A;--out:#E5484D;--plan:#E0A800;--fault:#7B4FD6;--code:#0A1A3F}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fff;font-size:14px}
+code,pre,.mono{font-family:Consolas,"SFMono-Regular",monospace}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:11px 22px;background:var(--blue);color:#fff}
+header h1{margin:0;font-size:18px}
+header .v{background:var(--yel);color:var(--navy);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;margin-left:6px}
+header .sub{font-size:12px;color:#DCE8FF}
+.sp{flex:1}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 54px)}
+nav{position:sticky;top:54px;align-self:start;height:calc(100vh - 54px);overflow:auto;border-right:1px solid var(--line);padding:18px 14px;background:#FAFCFF}
+nav a{display:block;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
+nav a:hover{background:var(--lblue)}
+nav .grp{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.08em;text-transform:uppercase;margin:14px 10px 4px}
+nav .m,.m{display:inline-block;min-width:38px;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 5px;margin-right:6px;text-align:center}
+.mGET{background:#E3F6EE;color:var(--ok)}.mPOST{background:#E3EDFF;color:var(--blue)}.mEVT{background:var(--lyel);color:#7A5A00}
+main{padding:22px 28px 40px;min-width:0}
+section{margin-bottom:34px}
+h2{font-size:22px;color:var(--navy);margin:0 0 6px}
+h3{font-size:15px;color:var(--navy);margin:16px 0 6px}
+.lead{font-size:16px;color:var(--muted);margin:0 0 16px;max-width:900px}
+.hero{background:var(--blue);color:#fff;border-radius:18px;padding:24px 26px}
+.hero h2{color:#fff;font-size:26px}
+.hero p{color:#DCE8FF;font-size:16px;margin:6px 0 0;max-width:860px}
+.hero .built{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--yel);color:var(--navy);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:800}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card b.t{display:block;color:var(--navy);font-size:15px;margin-bottom:4px}
+.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--yel);color:var(--navy);font-weight:800;align-items:center;justify-content:center;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--lblue);color:var(--navy);font-size:12px}
+.ep{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.ep .hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FAFCFF;cursor:pointer}
+.ep .hd code{font-size:13.5px;color:var(--navy);font-weight:700}
+.ep .hd span.d{color:var(--muted);font-size:13px}
+.ep .bd{padding:10px 14px;display:none}
+.ep.open .bd{display:block}
+pre{margin:6px 0 0;background:var(--code);color:#DCE8FF;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.4;overflow:auto;max-height:340px}
+pre.err{background:#3A1218;color:#FFD9DB}
+.console{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px;background:var(--navy);color:#fff}
+.cbar button,.cbar select{font:inherit;font-size:12.5px;border:0;border-radius:8px;padding:6px 9px;cursor:pointer;font-weight:700}
+.cbar .sc{background:#1B3A8A;color:#fff}
+.cbar .sc:hover{background:#2A4FB0}
+.cbar .sc .tag{background:var(--yel);color:var(--navy);border-radius:999px;padding:0 6px;font-size:10.5px;margin-right:5px}
+.cbar .run{background:var(--yel);color:var(--navy)}
+.cbar .tg{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#DCE8FF;cursor:pointer;white-space:nowrap}
+.cbar .sep{width:1px;height:26px;background:#3A5BB5;margin:0 4px}
+.cbar .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+.cbar .clock small{font-weight:400;color:#C9D6EE;margin-left:6px}
+.opts{display:flex;gap:18px;flex-wrap:wrap;padding:8px 14px;background:#F6F8FD;border-bottom:1px solid var(--line);font-size:12.5px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.panes{display:grid;grid-template-columns:1.05fr 1fr 1fr;min-height:470px}
+.panes2{display:grid;grid-template-columns:1fr 1.2fr;min-height:420px}
+.dlog .row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dlog time{color:var(--muted);min-width:58px;font-variant-numeric:tabular-nums}
+.dlog .k{min-width:66px;font-weight:800}
+.k.sig{color:var(--out)}.k.ins{color:var(--ok)}.k.act{color:var(--blue)}.k.tix{color:var(--navy)}
+.pane{border-right:1px solid var(--line);padding:12px 14px;min-width:0}
+.pane:last-child{border-right:0}
+.pane h4{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--blue)}
+.reqline{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.reqline select,.reqline button{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+.reqline button{background:var(--blue);color:#fff;border:0;font-weight:700;cursor:pointer}
+.reqline .path{font-size:12px;color:var(--navy);font-weight:700}
+.meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.stream{max-height:430px;overflow:auto}
+.ev{margin-bottom:9px}
+.ev .lab{font-size:12px;font-weight:800;color:var(--navy)}
+.ev .lab span{color:var(--muted);font-weight:400}
+.ev .lab .et{background:var(--lyel);color:#7A5A00;border-radius:6px;padding:0 6px;margin-right:4px}
+.ev .lab .tl{background:#E3EDFF;color:var(--blue);border-radius:6px;padding:0 6px;margin-right:4px}
+.ev .rq{font-size:11px;color:var(--blue);margin-top:2px;word-break:break-all}
+.ev pre{max-height:190px}
+.dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cmp div{border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.cmp .w{background:var(--lyel)}.cmp .wo{background:#FDECEC}
+.cmp b{display:block;font-size:21px;color:var(--navy);font-variant-numeric:tabular-nums}
+.tbl{max-height:430px;overflow:auto}
+.grp td{background:#E9EEFA;color:var(--navy);font-size:12.5px;border-top:2px solid #C9D6EE}
+.grp .gs{float:right;font-weight:700}
+.g-out td{background:#FDECEC}.g-out .gs{color:#B4232A}
+.g-plan td{background:#FFF4CC}.g-plan .gs{color:#7A5A00}
+.g-ok .gs{color:var(--ok)}
+.pth{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;margin:1px 2px 1px 0}
+.pu{background:#E3F6EE;color:var(--ok)}.pn{background:#F1F1F1;color:#888;text-decoration:line-through}.pa{background:var(--blue);color:#fff}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.s-ok{background:#E3F6EE;color:var(--ok)}.s-out{background:#FDECEC;color:#B4232A}.s-bk{background:#E3EDFF;color:var(--blue)}.s-plan{background:var(--lyel);color:#7A5A00}.s-f{background:#EFE7FF;color:var(--fault)}.s-gap{background:#F1F1F1;color:#555}
+.radar{fill:none;stroke:var(--out);stroke-width:2;animation:radar 2.4s ease-out infinite;pointer-events:none}
+@keyframes radar{from{r:8;opacity:.9}to{r:95;opacity:0}}
+.foot{font-size:11.5px;color:var(--muted);margin-top:10px}
+@media(max-width:1250px){.panes{grid-template-columns:1fr}.pane{border-right:0;border-bottom:1px solid var(--line)}.grid4{grid-template-columns:1fr 1fr}.dash{grid-template-columns:1fr}}
+
+.tab{display:none;padding:22px 28px 40px}
+.tab.on{display:block}
+.sbx{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}
+.sbx-left,.sbx-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.lbl{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.sbx select,.sbx input,.sbx textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+.sbx textarea{font-family:Consolas,monospace;font-size:12px}
+.tok{background:var(--lblue);border-radius:10px;padding:10px 12px;font-family:Consolas,monospace;font-size:13px;color:var(--navy)}
+.epi{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:12.5px;margin-bottom:6px;border:1px solid transparent}
+.epi:hover{background:var(--lblue)}
+.epi.on{background:var(--lblue);border-color:var(--line)}
+.epi .mono{word-break:break-all}
+.sbrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.epbox{display:flex;align-items:center;gap:10px;background:#EEF1F7;border-radius:12px;padding:12px 14px;min-width:0;flex:1.2}
+.epbox .mono{font-size:13px;color:var(--navy);word-break:break-all}
+.sbrow select{flex:1;min-width:220px;font-weight:600}
+.ghost{font:inherit;border:0;border-radius:999px;padding:10px 18px;background:#E6E9F0;color:#6B7280;cursor:pointer;font-weight:700}
+.sendb{font:inherit;border:0;border-radius:999px;padding:10px 28px;background:var(--blue);color:#fff;cursor:pointer;font-weight:800;font-size:15px}
+.sendb:hover{filter:brightness(1.1)}
+.sbcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+.desc-h{background:#E9EEFA;color:var(--blue);font-weight:800;border-radius:10px;padding:10px 12px}
+.desc{padding:4px 6px;font-size:14px;line-height:1.5}
+.desc ul{margin:6px 0 0;padding-left:20px}
+.pf{display:block;margin-bottom:10px}
+.pf span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+pre.light{background:#EEF1F7;color:#0A2463}
+.stc{display:inline-block;border-radius:6px;padding:0 8px;font-size:12px;margin-left:6px}
+.stc.ok{background:#E3F6EE;color:var(--ok)}.stc.warn{background:var(--lyel);color:#7A5A00}.stc.bad{background:#FDECEC;color:#B4232A}
+.mEVT{background:var(--lyel);color:#7A5A00}
+@media(max-width:1100px){.sbx,.sbcols{grid-template-columns:1fr}}
+.dx{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.diag{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.diag.out{border-color:var(--out)}.diag.plan{border-color:var(--plan)}.diag.fault{border-color:var(--fault)}.diag.gap{border-color:#999}
+.diag h5{margin:0 0 2px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--blue)}
+.diag .q{font-size:14px;font-weight:800;color:var(--navy);margin-bottom:6px}
+.evi{display:flex;gap:6px;font-size:12px;padding:3px 0;align-items:flex-start}
+.evi i{font-style:normal;width:14px;font-weight:800;flex:none}
+.evi .y{color:var(--ok)}.evi .n{color:#B4232A}.evi .w{color:#B07800}
+.evi .src{margin-left:auto;font-size:10px;color:var(--blue);background:var(--lblue);border-radius:5px;padding:0 5px;white-space:nowrap;flex:none}
+.evi .src.opt{color:#7A5A00;background:var(--lyel)}
+.vd{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-weight:800;font-size:13.5px;color:var(--navy)}
+.diag.out .vd{color:#B4232A}.diag.fault .vd{color:var(--fault)}.diag.plan .vd{color:#7A5A00}
+.ac{font-size:12px;color:var(--ink);margin-top:3px}
+.pos{background:#2B2F3A;border-radius:18px;padding:9px 10px 12px;display:flex;flex-direction:column}
+.pos .cap{font-size:10.5px;color:#C9D6EE;text-align:center;margin-bottom:6px}
+.pos .scr{background:#E9F1E4;color:#1A1F36;border-radius:8px;padding:8px 9px;font-size:12px;min-height:118px;line-height:1.38;flex:1}
+.pos .scr.alert{background:#FFE5E5}.pos .scr.plan{background:#FFF4CC}.pos .scr.fault{background:#EFE7FF}
+.pos .scr b{display:block;margin-bottom:4px;font-size:12.5px}
+.pos .scr .st{display:block;margin-top:6px;font-size:10.5px;color:#5B6478}
+.pos .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.pos .keys span{height:8px;border-radius:3px;background:#4A5060}
+.cmp .tk{background:var(--lblue)}
+.cmp div small{display:block;font-size:10.5px;margin-top:2px}
+#rows tr[data-id]{cursor:pointer}#rows tr.foc td{background:#EAF1FF}#rows tr.foc td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
+.ev .lab .simt{background:var(--yel);color:var(--navy);border-radius:6px;padding:0 6px;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" stroke-width="2.2" stroke-linecap="round" style="width:28px"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
+  <div><h1>Network Outage Nowcasting</h1><div class="sub">Telstra IoT Fest 2026 · EFTPOS outage forecasting</div></div>
+  <div class="sp"></div>
+</header>
+<div class="tab on" id="t2">
+<section>
+  <h2>Live visual demo</h2>
+  <p class="lead">The fleet is one POS provider's terminals across many merchants. Run a scenario: the diagnosis card answers <b>"Is it Telstra, or is it us?"</b>, the terminal screen shows what the merchant sees, and the Telstra API calls behind every decision are at the bottom. Click any terminal to inspect it.</p>
+  <div class="console">
+    <div class="cbar">
+      <button class="sc" data-s="subscribe"><span class="tag">201 / 207</span>Subscribe</button>
+      <button class="sc" data-s="current"><span class="tag">CURRENT</span>Fortitude Valley</button>
+      <button class="sc" data-s="device"><span class="tag">NO RECORDS</span>1 terminal · Toowong</button>
+      <button class="sc" data-s="planned"><span class="tag">PLANNED</span>South Brisbane</button>
+      <button class="run" id="play">▶ Run</button>
+      <button class="sc" id="reset">↺ Reset</button>
+      <select id="speed" class="sc"><option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select>
+      <span class="sep"></span>
+      <label class="tg"><input type="checkbox" id="optNA" checked> NA API online</label>
+      <label class="tg" title="Optional customer-side signal (simulated). Off = Telstra APIs only."><input type="checkbox" id="optTel"> Store router (optional)</label>
+      <label class="tg"><input type="checkbox" id="optAuto" checked> Auto failover</label>
+      <span class="clock" id="clk" title="Australia/Brisbane · demo clock">12:10:00<small>AEST</small></span>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard">
+  <div class="dash">
+    <div class="card">
+      <svg id="map" viewBox="0 0 1000 705" role="img" aria-label="Store map"></svg>
+      <div class="legend">
+        <span><i style="background:var(--ok)"></i>Primary OK</span><span><i style="background:var(--plan)"></i>Maintenance coming</span>
+        <span><i style="background:#fff;border:3px solid var(--blue)"></i>Switched early</span><span><i style="background:var(--blue)"></i>Trading on backup</span>
+        <span><i style="background:var(--out)"></i>Declining payments</span><span><i style="background:var(--fault)"></i>Device fault</span>
+        <span><i style="background:#0A2463;width:9px;height:9px"></i>Store group hub · stores in one group share a failure domain (the suburb Network Availability reports on)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="dx"><div class="diag" id="diag"></div>
+        <div class="pos"><div class="cap" id="posCap">POS terminal screen</div><div class="scr" id="posScr"></div><div class="keys"><span></span><span></span><span></span><span></span><span></span><span></span></div></div></div>
+      <div class="cmp"><div class="w"><b id="cWith">0</b>payments declined with nowcasting</div><div class="wo"><b id="cWithout">0</b>declined without it (same outage)</div></div>
+      <div class="cmp"><div class="tk"><b id="cTix">0 → 0</b>affected terminals → incidents<small>one ticket per outage, not one per merchant</small></div><div class="tk"><b id="cDisp">0</b>technician dispatches avoided<small>terminals attributed to a Telstra outage</small></div></div>
+      <div class="tbl"><table><thead><tr><th>Device</th><th>Backup paths</th><th>Active</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="meta"><span class="pth pu">usable</span> outside the failed area · <span class="pth pn">unusable</span> same carrier and area · <span class="pth pa">active</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="console">
+    <div class="panes2">
+      <div class="pane"><h4>Signal → Insight → Decision → Action</h4><div class="stream dlog" id="events"><div class="meta">Nothing yet. Subscribe the fleet or run a scenario.</div></div></div>
+      <div class="pane"><h4>Telstra API calls and responses</h4><div class="stream" id="hood"><div class="meta">No calls yet.</div></div></div>
+    </div>
+  </div>
+  <p class="foot">Simulated. Network Availability and Loss of Connectivity subscription payloads follow the TDev sandbox. The connectivity-loss callback is <b>SIMULATED</b>: Telstra does not publish its payload format. Limits: Loss of Connectivity has no reconnect event, so the APIs cannot tell when a terminal comes back, and no restore time is shown. Store router / SD-WAN signals are optional customer-side equipment (simulated). The demo clock is compressed: maintenance listed days ahead is shown minutes ahead, and Telstra’s record publication delay is shown as 40 seconds.</p>
+</section>
+</div>
+<script>
+
+// ===================== World =====================
+const BASE = Date.UTC(2026, 10, 30, 2, 10, 0);     // 12:10:00 Australia/Brisbane
+const TX = 1.5, FLEET = 'flt_bne_eftpos', PUBLISH_DELAY = 40;
+const SUBURBS = {
+  V:{name:'fortitude valley', label:'Fortitude Valley', pc:'4006', x:620, y:190, n:6, short:'Valley'},
+  C:{name:'brisbane city',    label:'Brisbane City',    pc:'4000', x:400, y:320, n:7, short:'CBD'},
+  S:{name:'south brisbane',   label:'South Brisbane',   pc:'4101', x:450, y:540, n:6, short:'SouthBank'},
+  T:{name:'toowong',          label:'Toowong',          pc:'4066', x:150, y:330, n:5, short:'Toowong'},
+};
+// backup paths per store: sdwan / router (dual-WAN to fixed) / sim_other (secondary SIM, other carrier) / sim_telstra (same carrier: unusable)
+const PATHS = { 'Valley 1':['sdwan'], 'Valley 2':[], 'Valley 3':['router'], 'Valley 4':['sim_other'], 'Valley 5':['sdwan'], 'Valley 6':['sim_telstra'],
+  'CBD 1':['sdwan','router'], 'CBD 2':['router'], 'CBD 3':[], 'CBD 4':['sim_other'], 'CBD 5':['sdwan'], 'CBD 6':['router'], 'CBD 7':['sim_telstra','router'],
+  'SouthBank 1':['sdwan'], 'SouthBank 2':['router'], 'SouthBank 3':['sim_other'], 'SouthBank 4':['sdwan'], 'SouthBank 5':['router'], 'SouthBank 6':['sdwan','sim_other'],
+  'Toowong 1':['router'], 'Toowong 2':['sdwan'], 'Toowong 3':['router'], 'Toowong 4':['sim_other'], 'Toowong 5':['sdwan'] };
+const PLABEL = { sdwan:'SD-WAN', router:'Router dual-WAN', sim_other:'2nd SIM · other carrier', sim_telstra:'2nd SIM · Telstra' };
+const RANK = ['sdwan', 'router', 'sim_other'];
+const MSISDN_OVERRIDE = { 'Valley 5':'61400000403', 'CBD 6':'61400000409' };
+const $ = id => document.getElementById(id);
+let rs = 11; const rnd = () => (rs = rs * 16807 % 2147483647) / 2147483647;
+const usable = s => RANK.filter(p => s.paths.includes(p));
+const best = s => usable(s)[0] || null;
+
+function buildStores(){
+  rs = 11; const out = []; let n = 0;
+  for (const [k, sb] of Object.entries(SUBURBS)) for (let i = 0; i < sb.n; i++) {
+    n++; const a = i / sb.n * Math.PI * 2 + rnd() * .6, r = 32 + rnd() * 46, name = sb.short + ' ' + (i + 1);
+    out.push({ id:'S' + n, name, sub:k, x:sb.x + Math.cos(a) * r, y:sb.y + Math.sin(a) * r,
+      msisdn: MSISDN_OVERRIDE[name] || ('614000100' + String(n).padStart(2, '0')), paths:PATHS[name] || [],
+      monitored:null, primaryUp:true, active:'primary', fault:false, cause:null, reported:false, declined:0, base:0 });
+  }
+  return out;
+}
+
+// ===================== State =====================
+let S, Q, T, playing, last, liveTimer = 0;
+function reset(){
+  const stores = buildStores();
+  S = { stores, byId:Object.fromEntries(stores.map(s => [s.id, s])), truth:{}, na:{}, pending:{}, seeds:{}, inc:{}, planned:{}, evn:0, registered:false, lastResp:{}, incN:0, attr:new Set(), focus:null };
+  Object.keys(SUBURBS).forEach(k => { S.truth[k] = []; S.na[k] = {}; S.seeds[k] = []; });
+  Q = []; T = 0; playing = false; last = null;
+  for (let t = 30; t <= 7200; t += 30) Q.push({t, type:'poll'});
+  $('events').innerHTML = '<div class="meta">Nothing yet. Subscribe the fleet or run a scenario.</div>';
+  $('hood').innerHTML = '<div class="meta">No calls yet.</div>'; 
+  drawMap(); setPlay(); render();
+}
+const push = ev => { Q.push(ev); Q.sort((a, b) => a.t - b.t); };
+const wall = t => new Date(BASE + t * 1000 + 10 * 3600e3).toISOString().replace('T', ' ').slice(0, 19);
+const naTime = t => wall(t) + ' Australia/Brisbane';
+const iso = t => new Date(BASE + t * 1000).toISOString().replace('.000Z', 'Z');
+const SIM_CID = '00000000-0000-4000-8000-000000000000';   // simulated correlation-id
+const uuid = () => SIM_CID;
+const storesIn = k => S.stores.filter(s => s.sub === k);
+function addTo(boxId, html, obj, err){
+  const box = $(boxId); if (box.firstChild?.classList?.contains('meta')) box.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'ev'; d.innerHTML = html + `<pre${err ? ' class="err"' : ''}></pre>`;
+  d.querySelector('pre').textContent = JSON.stringify(obj, null, 2); box.prepend(d); while (box.children.length > 14) box.lastChild.remove();
+}
+const hood = (label, req, obj, err, sim) => addTo('hood', `<div class="lab">${sim ? '<span class="simt">SIMULATED</span>' : '<span class="tl">Telstra</span>'}${label} <span>· ${wall(T).slice(11)}</span></div>${req ? `<div class="rq mono">${req.replace(/</g, '&lt;')}</div>` : ''}`, obj, err);
+function dlog(kind, cls, html){
+  const box = $('events'); if (box.firstChild?.classList?.contains('meta')) box.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<time>${wall(T).slice(11)}</time><span class="k ${cls}">${kind}</span><span>${html}</span>`; box.prepend(d);
+}
+function emit(type, p){
+  const sub = p.area ? SUBURBS[Object.keys(SUBURBS).find(k => SUBURBS[k].name === p.area.suburb)].label : '';
+  if (type === 'coverage.gap') { const d = p.devices[0]; dlog('Insight', 'ins', `Subscribed ${p.summary.monitored} of ${p.summary.registered} terminals (207). <b>${d.site}</b> returned 403 → monitoring gap, covered by area inference only. One 409 → already monitored.`); }
+  if (type === 'outage.detected') dlog('Insight', 'ins', `<b>${p.reporting} of ${p.monitored}</b> monitored terminals in <b>store group ${sub}</b> dropped within 90 s, but Telstra has no record yet → <b>outage detected for the whole group</b> (confidence ${p.cause.confidence}).`);
+  if (type === 'outage.confirmed') dlog('Insight', 'ins', `Network Availability <b>current[]</b> confirms a Telstra outage for <b>store group ${sub}</b> → <b>Telstra, not us</b>: no technician dispatch. ${p.notYetReporting} terminals not yet reporting are included.`);
+  if (type === 'outage.forecast') dlog('Insight', 'ins', `Network Availability <b>near_future[]</b>: planned maintenance in ${sub}, ${p.window.start.slice(11, 16)}–${p.window.end.slice(11, 16)}. Fail over 1 minute before.`);
+  if (type === 'outage.cleared') dlog('Insight', 'ins', `Record moved to <b>past[]</b>: ${sub} cleared. Switching stores back as they reconnect.`);
+  if (type === 'device.fault') dlog('Insight', 'ins', `<b>${p.device.site}</b>: no record in Network Availability, neighbours online${p.cause.evidence.includes('store_router_online') ? ', store router online (optional signal)' : ''} → <b>likely on-site / device issue</b> (${Math.round(p.cause.confidence * 100)}%), not Telstra. Check store equipment before escalating; backup paths won't help.`);
+}
+// ===================== Telstra: Loss of Connectivity (sandbox format) =====================
+function register(){
+  if (S.registered) return; S.registered = true;
+  const dest = 'https://nowcasting.example/telstra/loc-callback';
+  const ok = [], errors = [];
+  for (const s of S.stores) {
+    if (s.msisdn.endsWith('403')) { s.monitored = false; errors.push({ type:'AUTHORIZATION_ERROR', 'message-content':'You do not have access to this device - ' + s.msisdn, status:403, msisdn:s.msisdn, notificationDestination:dest }); }
+    else if (s.msisdn.endsWith('409')) { s.monitored = true; errors.push({ type:'SUBSCRIPTION_EXISTS', 'message-content':'A subscription already exists for this device - ' + s.msisdn, status:409, msisdn:s.msisdn, notificationDestination:dest }); }
+    else { s.monitored = true; ok.push({ subscriptionId:'00000000-0000-4000-8000-0' + s.msisdn, msisdn:s.msisdn, status:201, notificationDestination:dest }); }
+  }
+  hood('Loss of Connectivity · create subscriptions', 'POST /loss-of-connectivity/v0/subscriptions  {"monitoringType":"LOSS_OF_CONNECTIVITY","subscriptions":[{"msisdn":[…24],…}]}',
+    { 'correlation-id':uuid(), status:207, timeStamp:BASE + T * 1000, message:'partial_success', subscriptions:ok.slice(0, 2).concat([{ '…':`${ok.length - 2} more` }]), errors });
+  const gap = S.stores.find(s => s.monitored === false);
+  emit('coverage.gap', { devices:[{ msisdn:gap.msisdn, site:gap.name, reason:'AUTHORIZATION_ERROR (403): no access to device', mitigation:'covered by area inference only' }],
+    summary:{ registered:S.stores.length, monitored:S.stores.filter(s => s.monitored).length, alreadyMonitored:1 } });
+  drawMap(); render();
+}
+function callback(s){   // ASSUMED payload
+  hood('Loss of Connectivity callback — payload format assumed (not published by Telstra)', null, { subscriptionId:'00000000-0000-4000-8000-0' + s.msisdn, msisdn:s.msisdn, eventType:'LOSS_OF_CONNECTIVITY', eventTime:iso(T) }, false, true);
+  s.reported = true; S.seeds[s.sub].push({ id:s.id, t:T });
+  naQuery(s.sub);
+  coFailure(s.sub);
+}
+
+// ===================== Telstra: Network Availability (sandbox format) =====================
+function naRecords(k){
+  const sb = SUBURBS[k], out = { past:[], near_future:[], far_future:[], current:[] };
+  for (const r of S.truth[k]) {
+    if (T < r.publish) continue;   // not yet published by Telstra
+    const rec = { state:'QLD', suburb:sb.name, postcode:sb.pc, start_timestamp:naTime(r.start), end_timestamp:naTime(r.end), root_cause:r.root,
+      duration:Math.round(r.end - r.start), description:r.desc, is_planned:r.planned, technology:'4G' };
+    if (T >= r.start && T < r.end) out.current.push(rec);
+    else if (T >= r.end) out.past.push({ ...rec, description:'Mobile services are now available.' });
+    else if (r.start - T <= 7 * 86400) out.near_future.push(rec); else out.far_future.push(rec);
+  }
+  return out;
+}
+function naQuery(k, quiet){ if (S.pending[k]) return; S.pending[k] = true; push({ t:T + 2, type:'naResp', k, quiet }); }
+function naResponse(k, quiet){
+  S.pending[k] = false;
+  const sb = SUBURBS[k], req = `GET /network-availability/v1/status?suburb=${sb.name.replace(' ', '%20')}&state=QLD&postcode=${sb.pc}`;
+  if (!$('optNA').checked) {
+    if (!quiet || S.lastResp[k] !== 'down') hood('Network Availability · ' + sb.label, req, { errors:[{ code:'UNKNOWN', issue:'Service unavailable', location:'service' }] }, true);
+    S.lastResp[k] = 'down'; S.na[k] = { down:true }; return;
+  }
+  const body = { 'correlation-id':uuid(), status:200, timestamp:BASE + T * 1000, ...naRecords(k) };
+  const sig = [body.past.length, body.current.length, body.near_future.length].join();
+  if (!quiet || S.lastResp[k] !== sig) hood('Network Availability · ' + sb.label, req, body);
+  S.lastResp[k] = sig;
+  const prev = S.na[k] || {};
+  S.na[k] = { current:body.current, near:body.near_future, past:body.past };
+  reason(k, prev);
+}
+
+// ===================== Nowcasting inference =====================
+function coFailure(k){   // fleet-as-sensor: several devices in one area within 90 s
+  const recent = S.seeds[k].filter(sd => T - sd.t < 90).map(sd => S.byId[sd.id]).filter(s => s.cause !== 'device');
+  const all = storesIn(k), mon = all.filter(s => s.monitored !== false).length;
+  const need = mon <= 1 ? Infinity : Math.max(2, Math.ceil(0.3 * mon));   // k-of-n; a group of one falls back to single-terminal logic
+  if (recent.length >= need && !S.inc[k] && !S.planned[k]) {
+    S.incN++;
+    S.inc[k] = { type:'network_outage', confirmed:false, confidence:0.72, evidence:[`co_failure_${recent.length}_of_${all.length}_devices_in_90s`, 'no_telstra_record_yet'], since:T };
+    emit('outage.detected', { area:area(k), cause:{ type:'network_outage', confirmed:false, confidence:0.72, evidence:S.inc[k].evidence },
+      devices:all.map(s => s.msisdn), reporting:recent.length, monitored:mon, recommendedActions:actions(all) });
+    apply(all);
+  }
+}
+function reason(k, prev){
+  const na = S.na[k], all = storesIn(k), cur = na.current[0];
+  if (cur && !S.inc[k]?.confirmed && !(cur.root_cause === 'Planned Maintenance' && S.planned[k])) {
+    if (!S.inc[k]) S.incN++;
+    const silent = all.filter(s => !s.reported).length;
+    S.inc[k] = { type:cur.root_cause === 'Planned Maintenance' ? 'planned_maintenance' : 'network_outage', confirmed:true, confidence:0.96,
+      evidence:['telstra_current_record', ...(S.inc[k]?.evidence || []).filter(e => e.startsWith('co_failure'))], since:S.inc[k]?.since ?? T };
+    emit('outage.confirmed', { area:area(k), cause:{ type:S.inc[k].type, rootCause:cur.root_cause, confirmed:true, confidence:0.96, evidence:S.inc[k].evidence },
+      devices:all.map(s => s.msisdn), notYetReporting:silent, recommendedActions:actions(all) });
+    apply(all);
+  }
+  const nf = na.near?.[0];
+  if (nf && !S.planned[k]) {
+    const r = S.truth[k].find(x => x.planned && x.start > T);
+    S.incN++;
+    S.planned[k] = { start:nf.start_timestamp, end:nf.end_timestamp, failoverAt:r ? naTime(r.start - 60) : null };
+    emit('outage.forecast', { area:area(k), window:{ start:nf.start_timestamp, end:nf.end_timestamp }, rootCause:nf.root_cause,
+      devices:all.map(s => s.msisdn), recommendedActions:all.map(s => ({ msisdn:s.msisdn, action:best(s) ? 'failover' : 'alternate_payment', path:best(s), at:S.planned[k].failoverAt })) });
+    if (r) push({ t:Math.max(T + 1, r.start - 60), type:'preFail', k });
+  }
+  // device fault: single drop, no record, neighbours online
+  for (const sd of S.seeds[k]) {
+    const s = S.byId[sd.id];
+    if (s.cause !== 'device' || s.fault || na.current.length || S.inc[k]) continue;
+    const tel = $('optTel').checked, age = T - sd.t;
+    if (tel || age >= 60) device(s, tel);
+  }
+  if (!cur && prev.current?.length) cleared(k);
+}
+function device(s, tel){
+  s.fault = true;
+  const others = storesIn(s.sub).filter(x => x.id !== s.id && x.primaryUp).length;
+  const evidence = ['single_device_event', 'no_telstra_record', `neighbours_online_${others}_of_${storesIn(s.sub).length - 1}`];
+  if (tel) evidence.push('store_router_online', 'terminal_lan_port_down'); else evidence.push('persisted_60s');
+  emit('device.fault', { device:{ msisdn:s.msisdn, site:s.name }, area:area(s.sub), cause:{ type:'device_fault', confidence:tel ? 0.95 : 0.78, evidence },
+    recommendedActions:[{ msisdn:s.msisdn, action:'field_service', note:'backup paths will not help a faulty terminal' }] });
+}
+function cleared(k){
+  const inc = S.inc[k], pl = S.planned[k]; if (!inc && !pl) return;
+  emit('outage.cleared', { area:area(k), cause:{ type:inc ? inc.type : 'planned_maintenance' }, durationSeconds:inc ? Math.round(T - inc.since) : null, devices:storesIn(k).map(s => s.msisdn), action:'switch back to primary as devices reconnect' });
+  S.inc[k] = null; S.planned[k] = null; S.seeds[k] = []; storesIn(k).forEach(s => { s.reported = false; s.noPath = false; });
+}
+function fallback(){
+  for (const k of Object.keys(SUBURBS)) {
+    for (const sd of S.seeds[k]) { const s = S.byId[sd.id]; if (s.cause === 'device' && !s.fault && T - sd.t >= 60 && !S.inc[k]) device(s, $('optTel').checked); }
+    if (!S.inc[k] && S.na[k].down) coFailure(k);
+  }
+}
+const area = k => ({ suburb:SUBURBS[k].name, state:'QLD', postcode:SUBURBS[k].pc, failureDomain:'suburb' });
+function actions(list){
+  return list.filter(s => !s.fault).map(s => { const b = best(s), bad = s.paths.filter(p => !RANK.includes(p));
+    return b ? { msisdn:s.msisdn, action:'failover', path:b, why:b === 'sim_other' ? 'different carrier' : 'fixed underlay outside the failed mobile area' }
+             : { msisdn:s.msisdn, action:'alternate_payment', why:bad.length ? 'secondary SIM is on the same carrier and area' : 'no backup path' }; });
+}
+function apply(list){
+  if (!$('optAuto').checked) { dlog('Decide', 'tix', 'Automated failover is off: stores stay on the mobile link until payments fail.'); return; }
+  const done = [], none = [];
+  for (const s of list) { if (s.fault || s.active !== 'primary') continue; const b = best(s);
+    if (b) { s.active = b; done.push(`${s.name} → <b>${PLABEL[b]}</b>`); } else if (!s.noPath && (s.noPath = true)) none.push(`${s.name}${s.paths.includes('sim_telstra') ? ' (2nd SIM is Telstra, same area)' : ' (no backup)'}`); }
+  if (done.length) dlog('Action', 'act', 'Failover: ' + done.join(', ') + '.');
+  if (none.length) dlog('Action', 'sig', 'No usable path: ' + none.join(', ') + ' → use an alternate payment device.');
+}
+function switchBack(k){
+  if (S.planned[k] || S.inc[k] || S.truth[k].some(r => r.start > T && r.start - T < 600)) return;
+  storesIn(k).forEach(s => { if (s.active !== 'primary' && s.primaryUp) s.active = 'primary'; });
+}
+
+// ===================== Status endpoints =====================
+function status(s){
+  const k = s.sub, na = S.na[k] || {}, inc = S.inc[k], pl = S.planned[k];
+  const cause = s.fault ? { type:'device_fault', confidence:$('optTel').checked ? 0.95 : 0.78 } : inc ? { type:inc.type, confirmed:inc.confirmed, confidence:inc.confidence, evidence:inc.evidence } : null;
+  const b = best(s);
+  const rec = s.fault ? { type:'field_service' } : inc ? (b ? { type:'failover', path:b } : { type:'alternate_payment' }) : pl ? { type:'failover_before_maintenance', path:b, at:pl.failoverAt } : { type:'none' };
+  return { msisdn:s.msisdn, site:s.name, connectivity:s.primaryUp ? 'connected' : 'disconnected', activePath:s.active === 'primary' ? 'primary_mobile' : s.active,
+    monitored:s.monitored !== false, cause, area:area(k), forecast:pl ? { start:pl.start, end:pl.end } : null,
+    recommendedAction:rec, backupPaths:s.paths.map(p => ({ type:p, usable:RANK.includes(p) })) };
+}
+function sendStatus(){ if (!$('resp')) return; const s = S.byId[$('dev').value]; $('resp').textContent = `HTTP 200 · ${wall(T).slice(11)}\n` + JSON.stringify(status(s), null, 2); }
+function sendImpact(){
+  if (!$('resp')) return;
+  const incidents = Object.keys(SUBURBS).filter(k => S.inc[k]).map(k => ({ area:area(k), cause:S.inc[k].type, confirmed:S.inc[k].confirmed,
+    devices:storesIn(k).length, onBackup:storesIn(k).filter(s => s.active !== 'primary').length }));
+  const forecast = Object.keys(SUBURBS).filter(k => S.planned[k]).map(k => ({ area:area(k), window:{ start:S.planned[k].start, end:S.planned[k].end }, devices:storesIn(k).length }));
+  const faults = S.stores.filter(s => s.fault).map(s => s.msisdn);
+  $('resp').textContent = `HTTP 200 · ${wall(T).slice(11)}\n` + JSON.stringify({ fleetId:FLEET, devices:S.stores.length, incidents, forecast, deviceFaults:faults }, null, 2);
+}
+
+// ===================== Scenarios (ground truth) =====================
+const SCEN = {
+  subscribe(){ register(); },
+  current(k = 'V'){
+    register(); S.focus = storesIn(k)[0].id;
+    S.truth[k].push({ start:T - 20, end:T + 330, publish:T + PUBLISH_DELAY, root:'Telstra Network (Hardware/Software/Config)', planned:false, desc:'Customers may experience difficulties making and receiving calls or using data via their mobile service' });
+    const lag = [2, 7, 16, 31, 48, 70, 90];   // the whole area drops at once; terminals notice at different times
+    storesIn(k).forEach((s, i) => { push({ t:T, type:'down', id:s.id, cause:'network' }); push({ t:T + lag[i % lag.length], type:'cb', id:s.id }); push({ t:T + 335 + i * 4, type:'up', id:s.id }); });
+  },
+  planned(k = 'S'){
+    register(); S.focus = storesIn(k)[0].id; const st = T + 180, en = T + 360;
+    S.truth[k].push({ start:st, end:en, publish:T, root:'Planned Maintenance', planned:true, desc:'Planned Maintenance. Customers may experience difficulties making and receiving calls or using data via their mobile service.' });
+    storesIn(k).forEach((s, i) => { push({ t:st + 1, type:'down', id:s.id, cause:'network' }); push({ t:st + 3 + i * 3, type:'cb', id:s.id }); push({ t:en + 4 + i * 3, type:'up', id:s.id }); });
+    naQuery(k, true);
+  },
+  device(){
+    register(); const s = S.stores.find(x => x.name === 'Toowong 2'); S.focus = s.id;
+    push({ t:T, type:'down', id:s.id, cause:'device' }); push({ t:T + 3, type:'cb', id:s.id }); push({ t:T + 240, type:'up', id:s.id, repair:true });
+  },
+};
+function run(name){ SCEN[name](); if (!playing) { playing = true; setPlay(); } render(); sendStatus(); }
+
+// ===================== Event loop =====================
+function handle(ev){
+  const s = ev.id && S.byId[ev.id];
+  if (ev.type === 'down') { if (!s.primaryUp) return; s.primaryUp = false; s.cause = ev.cause; }
+  else if (ev.type === 'cb') { if (!s.primaryUp && s.monitored) callback(s); }
+  else if (ev.type === 'up') { if (s.primaryUp) return; s.primaryUp = true;
+    if (ev.repair) { s.fault = false; s.reported = false; S.seeds[s.sub] = S.seeds[s.sub].filter(x => x.id !== s.id); }
+    s.cause = null; }
+  else if (ev.type === 'naResp') naResponse(ev.k, ev.quiet);
+  else if (ev.type === 'preFail') apply(storesIn(ev.k));
+  else if (ev.type === 'poll') { fallback(); if (S.registered) Object.keys(SUBURBS).forEach(k => { naQuery(k, true); switchBack(k); }); }
+}
+function integrate(dt){ for (const s of S.stores) if (!s.primaryUp && s.cause === 'network' && (S.inc[s.sub] || S.planned[s.sub])) S.attr.add(s.id);
+  if (dt <= 0) return; for (const s of S.stores) if (!s.primaryUp && s.cause === 'network') { s.base += dt / 60 * TX; if (s.active === 'primary') s.declined += dt / 60 * TX; } }
+function advance(dt){ const to = T + dt; while (Q.length && Q[0].t <= to) { const ev = Q.shift(); integrate(ev.t - T); T = Math.max(T, ev.t); handle(ev); } integrate(to - T); T = to; }
+function frame(ts){
+  if (playing) { if (last !== null) { const dt = Math.min(.5, (ts - last) / 1000) * +$('speed').value; advance(dt); liveTimer += dt; if ($('live')?.checked && liveTimer >= 5) { liveTimer = 0; sendStatus(); } } last = ts; render(); }
+  else last = null; requestAnimationFrame(frame);
+}
+
+// ===================== Fleet view =====================
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, a, p, text) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text !== undefined) e.textContent = text; p && p.appendChild(e); return e; };
+function drawMap(){
+  const m = $('map'); m.innerHTML = '';
+  el('rect', { x:0, y:0, width:1000, height:705, rx:12, fill:'#F7F9FD' }, m);
+  el('path', { d:'M-10 540 C 120 490, 220 540, 300 490 S 360 380, 470 380 S 520 490, 620 460 S 700 320, 790 300 S 900 350, 1010 320', fill:'none', stroke:'#D3E3FA', 'stroke-width':18, 'stroke-linecap':'round' }, m);
+  for (const [k, sb] of Object.entries(SUBURBS)) el('circle', { id:'z-' + k, cx:sb.x, cy:sb.y, r:92, fill:'#EAF1FC', stroke:'#C9D6EE', 'stroke-width':2, 'stroke-dasharray':'7 5' }, m);
+  for (const [k, sb] of Object.entries(SUBURBS)) {
+    const g = el('g', { id:'sp-' + k }, m);
+    storesIn(k).forEach(s => el('line', { x1:sb.x, y1:sb.y, x2:s.x, y2:s.y, stroke:'#9DB5E0', 'stroke-width':1.6 }, g));
+    el('circle', { id:'hub-' + k, cx:sb.x, cy:sb.y, r:7, fill:'#0A2463' }, m);
+  }
+  for (const [k, sb] of Object.entries(SUBURBS)) {
+    const up = k === 'V' || k === 'C';
+    el('text', { x:sb.x, y:sb.y + (up ? -128 : 116), 'text-anchor':'middle', 'font-size':15, 'font-weight':800, fill:'#0A2463', stroke:'#F7F9FD', 'stroke-width':4, 'paint-order':'stroke' }, m, `Group · ${sb.label} ${sb.pc}`);
+    el('text', { x:sb.x, y:sb.y + (up ? -111 : 133), 'text-anchor':'middle', 'font-size':12, fill:'#5B6478', stroke:'#F7F9FD', 'stroke-width':4, 'paint-order':'stroke' }, m, `${sb.n} stores · one failure domain`);
+    el('text', { id:'zt-' + k, x:sb.x, y:sb.y + (up ? -94 : 150), 'text-anchor':'middle', 'font-size':13, 'font-weight':800, fill:'#E5484D', stroke:'#F7F9FD', 'stroke-width':4, 'paint-order':'stroke' }, m, '');
+  }
+  el('g', { id:'radar' }, m);
+  for (const s of S.stores) { const c = el('circle', { id:'c-' + s.id, cx:s.x, cy:s.y, r:11, style:'cursor:pointer' }, m); c.onclick = () => { S.focus = s.id; render(); }; }
+}
+function look(s){
+  if (s.fault || (s.cause === 'device' && !s.primaryUp)) return ['#7B4FD6', '#fff', 2];
+  if (!s.primaryUp) return s.active !== 'primary' ? ['#0050C8', '#fff', 2] : ['#E5484D', '#fff', 2];
+  if (s.active !== 'primary') return ['#fff', '#0050C8', 4];
+  if (S.planned[s.sub]) return ['#E0A800', '#fff', 2];
+  return ['#1E9E6A', s.monitored === false ? '#888' : '#fff', 2];
+}
+function stat(s){
+  if (s.fault || (s.cause === 'device' && !s.primaryUp)) return ['Device fault', 's-f'];
+  if (!s.primaryUp) return s.active !== 'primary' ? ['Trading on backup', 's-bk'] : ['Declining', 's-out'];
+  if (s.active !== 'primary') return ['Switched early', 's-bk'];
+  if (S.planned[s.sub]) return ['Maintenance coming', 's-plan'];
+  if (s.monitored === false) return ['Not monitored', 's-gap'];
+  return ['OK', 's-ok'];
+}
+function render(){
+  $('clk').firstChild.textContent = wall(T).slice(11);
+  for (const s of S.stores) { const c = $('c-' + s.id), [f, st, w] = look(s); c.setAttribute('fill', f); c.setAttribute('stroke', st); c.setAttribute('stroke-width', w); }
+  const rg = $('radar'); rg.innerHTML = '';
+  for (const k of Object.keys(SUBURBS)) {
+    const inc = S.inc[k], pl = S.planned[k], z = $('z-' + k), zt = $('zt-' + k);
+    z.setAttribute('fill', inc ? '#FDECEC' : pl ? '#FFF4CC' : '#EAF1FC'); z.setAttribute('stroke', inc ? '#E5484D' : pl ? '#E0A800' : '#C9D6EE'); z.setAttribute('stroke-width', inc || pl ? 3 : 2);
+    zt.setAttribute('fill', inc ? '#E5484D' : '#8A6A00');
+    const col = inc ? '#E5484D' : pl ? '#E0A800' : '#9DB5E0';
+    $('sp-' + k).querySelectorAll('line').forEach(l => { l.setAttribute('stroke', col); l.setAttribute('stroke-width', inc || pl ? 2.4 : 1.6); });
+    $('hub-' + k).setAttribute('fill', inc ? '#E5484D' : pl ? '#E0A800' : '#0A2463');
+    zt.textContent = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Telstra outage confirmed') : 'Detected · awaiting Telstra record') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : '';
+    if (inc) el('circle', { cx:SUBURBS[k].x, cy:SUBURBS[k].y, r:8, class:'radar' }, rg);
+  }
+  $('cTix').textContent = `${S.attr.size} → ${S.incN}`;
+  $('cDisp').textContent = S.attr.size;
+  renderDiag();
+  $('cWith').textContent = Math.round(S.stores.reduce((a, s) => a + s.declined, 0));
+  $('cWithout').textContent = Math.round(S.stores.reduce((a, s) => a + s.base, 0));
+  const rowOf = s => { const [txt, cls] = stat(s);
+    const chips = s.paths.length ? s.paths.map(p => `<span class="pth ${s.active === p ? 'pa' : RANK.includes(p) ? 'pu' : 'pn'}">${PLABEL[p]}</span>`).join('') : '<span class="pth pn" style="text-decoration:none">none</span>';
+    return `<tr data-id="${s.id}"${S.focus === s.id ? ' class="foc"' : ''}><td><b>${s.name}</b><br><span class="mono" style="font-size:11px;color:#5B6478">${s.msisdn}</span></td><td>${chips}</td><td>${s.active === 'primary' ? 'Mobile' : PLABEL[s.active]}</td><td><span class="pill ${cls}">${txt}</span></td></tr>`; };
+  const rowsHtml = Object.keys(SUBURBS).map(k => {
+    const sb = SUBURBS[k], list = storesIn(k), inc = S.inc[k], pl = S.planned[k];
+    const onB = list.filter(s => s.active !== 'primary').length, dec = list.filter(s => !s.primaryUp && s.cause === 'network' && s.active === 'primary').length;
+    const state = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Telstra outage confirmed') : 'Outage detected · awaiting Telstra record') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : 'No issue';
+    const cls = inc ? 'g-out' : pl ? 'g-plan' : 'g-ok';
+    return `<tr class="grp ${cls}"><td colspan="4"><b>Group · ${sb.label} ${sb.pc}</b> · ${list.length} stores<span class="gs">${state}${inc || pl ? ` · ${onB} on backup · ${dec} declining` : ''}</span></td></tr>` + list.map(rowOf).join('');
+  }).join('');
+  if (rowsHtml !== render.rows) { render.rows = rowsHtml; $('rows').innerHTML = rowsHtml; }
+}
+
+// ===================== Diagnosis card + POS screen =====================
+const hm = ts => (ts || '').slice(11, 16);
+function diag(s){
+  const k = s.sub, sb = SUBURBS[k], all = storesIn(k), mon = all.filter(x => x.monitored !== false).length;
+  const inc = S.inc[k], pl = S.planned[k], na = S.na[k] || {}, tel = $('optTel').checked;
+  const reported = all.filter(x => x.reported).length, ev = [];
+  const NA = 'Network Availability', LOC = 'Loss of Connectivity';
+  if (s.cause === 'device' || s.fault) {
+    ev.push(['y', `1 of ${mon} monitored terminals lost connectivity`, LOC]);
+    ev.push(na.down ? ['w', 'Network Availability unavailable (503): inference only', NA] : ['n', `No outage record for ${sb.label}`, NA]);
+    ev.push(['n', `No co-failure: other terminals in the group still connected (${all.filter(x => x.id !== s.id && x.primaryUp).length}/${all.length - 1})`, LOC]);
+    if (tel) ev.push(['y', 'Store router online, terminal LAN port down', 'Optional · store router']);
+    return { tone:'fault', ev,
+      vd: s.fault ? `Likely on-site / device issue · ${tel ? 95 : 78}%` : 'Single terminal down · watching',
+      ac: s.fault ? 'Not Telstra. Check store equipment before escalating; backup paths won’t help.' : 'Hold: wait 60 s or for a second terminal before deciding.' };
+  }
+  if (inc && inc.type !== 'planned_maintenance') {
+    ev.push(['y', `${reported} of ${mon} terminals lost connectivity within 90 s`, LOC]);
+    ev.push(na.current?.length ? ['y', 'Outage record found (current[])', NA] : na.down ? ['w', 'Network Availability unavailable (503): co-failure only', NA] : ['w', 'No record yet: Telstra publishes later', NA]);
+    const b = best(s);
+    return { tone:'out', ev, vd: inc.confirmed ? 'Telstra network outage · 96%' : 'Likely Telstra network outage · 72%',
+      ac: `Don’t dispatch a technician · ${reported} alerts → 1 incident · ${s.name}: ${b ? PLABEL[b] : 'no usable backup → offline mode / alternate device'}` };
+  }
+  if (pl) {
+    ev.push(['y', `Planned maintenance ${hm(pl.start)}–${hm(pl.end)} (near_future[])`, NA]);
+    if (all.some(x => !x.primaryUp)) ev.push(['y', `${reported} of ${mon} terminals lost connectivity as expected`, LOC]);
+    return { tone:'plan', ev, vd:'Telstra planned maintenance', ac:`Switch to backup at ${hm(pl.failoverAt)} and tell merchants in advance. No support tickets.` };
+  }
+  if (!s.primaryUp && s.cause === 'network') {
+    ev.push(['w', `${reported} of ${mon} terminals lost connectivity: waiting for a second`, LOC]);
+    ev.push(['w', 'No record yet', NA]);
+    return { tone:'out', ev, vd:'Checking…', ac:'One alert so far: too early to blame Telstra or the store.' };
+  }
+  if (s.monitored === false) return { tone:'gap', ev:[['w', 'Subscription returned 403: this terminal is not monitored', LOC]], vd:'Monitoring gap', ac:'Covered only by its group: if neighbours drop, it is included.' };
+  return { tone:'', ev:[['y', s.monitored ? 'Subscribed to Loss of Connectivity' : 'Not subscribed yet', LOC]], vd:'No issue', ac:'Waiting for a Loss of Connectivity callback.' };
+}
+function posMsg(s, d){
+  const pl = S.planned[s.sub], b = best(s);
+  if (d.tone === 'fault') return ['fault', 'This terminal is offline', s.fault ? 'Other terminals nearby are fine, so it is not the Telstra network. Check the cable and power, then restart.' : 'Checking the connection…'];
+  if (d.tone === 'out' && S.inc[s.sub]) return ['alert', S.inc[s.sub].confirmed ? 'Telstra outage in your area' : 'Possible Telstra outage in your area',
+    (s.active !== 'primary' ? `Switched to ${PLABEL[s.active]} — keep trading.` : b ? 'Switching to backup…' : 'No backup link: use offline mode or another device.') + ' No need to call support.'];
+  if (d.tone === 'plan') return ['plan', 'Telstra maintenance today', `${hm(pl.start)}–${hm(pl.end)} in your area. ${b ? `We’ll switch to ${PLABEL[b]} at ${hm(pl.failoverAt)}.` : 'No backup link: plan for offline mode.'}`];
+  if (d.tone === 'out') return ['', 'Connection dropped', 'Checking whether it’s local or the network…'];
+  return ['', 'Ready', s.active !== 'primary' ? `Connected via ${PLABEL[s.active]}` : 'Connected · Telstra 4G'];
+}
+function renderDiag(){
+  const s = S.byId[S.focus] || S.stores[0], d = diag(s), sb = SUBURBS[s.sub];
+  const box = $('diag'); box.className = 'diag ' + d.tone;
+  box.innerHTML = `<h5>Diagnosis · ${s.name} · group ${sb.label}</h5><div class="q">Is it Telstra, or is it us?</div>` +
+    d.ev.map(([c, t, src]) => `<div class="evi"><i class="${c}">${c === 'y' ? '✓' : c === 'n' ? '✗' : '⏳'}</i><span>${t}</span><span class="src${src.startsWith('Optional') ? ' opt' : ''}">${src}</span></div>`).join('') +
+    `<div class="vd">→ ${d.vd}</div><div class="ac">${d.ac}</div>`;
+  const [cls, h, m] = posMsg(s, d);
+  $('posCap').textContent = `${s.name} · POS screen`;
+  $('posScr').className = 'scr ' + cls;
+  $('posScr').innerHTML = `<b>${h}</b>${m}<span class="st">${wall(T).slice(11, 16)} · ${s.primaryUp ? 'online' : s.active !== 'primary' ? 'on backup' : 'offline'}</span>`;
+}
+
+// ===================== Controls =====================
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { S.focus = tr.dataset.id; render(); } });
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => run(b.dataset.s));
+document.querySelectorAll('.ep .hd').forEach(h => h.onclick = () => h.parentElement.classList.toggle('open'));
+const setPlay = () => $('play').textContent = playing ? '❚❚ Pause' : '▶ Run';
+$('play').onclick = () => { playing = !playing; setPlay(); };
+$('reset').onclick = reset;
+
+window.__sim = { advance, run, get T(){ return T; }, get S(){ return S; }, render, reset, sendStatus, sendImpact };
+reset(); requestAnimationFrame(frame);
+
+
+</script>
+</body>
+</html>
