@@ -70,8 +70,8 @@ pre.err{background:#3A1218;color:#FFD9DB}
 .panes2{display:grid;grid-template-columns:1fr 1.2fr;min-height:420px}
 .dlog .row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .dlog time{color:var(--muted);min-width:58px;font-variant-numeric:tabular-nums}
-.dlog .k{min-width:66px;font-weight:800}
-.k.sig{color:var(--out)}.k.ins{color:var(--ok)}.k.act{color:var(--blue)}.k.tix{color:var(--navy)}
+.dlog .k{min-width:70px;font-weight:800}
+.k.sig{color:var(--out)}.k.ins{color:var(--ok)}.k.act{color:var(--blue)}.k.tix{color:#7B4FD6}
 .pane{border-right:1px solid var(--line);padding:12px 14px;min-width:0}
 .pane:last-child{border-right:0}
 .pane h4{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--blue)}
@@ -166,6 +166,33 @@ pre.light{background:#EEF1F7;color:#0A2463}
 .cmp div small{display:block;font-size:10.5px;margin-top:2px}
 #rows tr[data-id]{cursor:pointer}#rows tr.foc td{background:#EAF1FF}#rows tr.foc td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
 .ev .lab .simt{background:var(--yel);color:var(--navy);border-radius:6px;padding:0 6px;margin-right:4px}
+
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0 0 16px}
+.pp{position:relative;background:var(--lblue);border-radius:14px;padding:10px 12px;border:2px solid transparent;transition:border-color .3s,box-shadow .3s,background .3s}
+.pp:not(:last-child)::after{content:'\2192';position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:#E0A800;font-weight:800;font-size:20px}
+.pp .t{font-weight:800;color:var(--navy);font-size:14px;display:flex;align-items:center;gap:7px}
+.pp .t i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--yel);color:var(--navy);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.pp .v{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp.on{background:#fff;border-color:var(--blue)}.pp.on .v{color:var(--ink)}
+.pp.hit{border-color:var(--yel);box-shadow:0 0 0 4px rgba(255,199,44,.4)}
+.row1{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;margin-bottom:14px}
+.stage{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:#fff;min-width:0}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sh .n{width:30px;height:30px;border-radius:50%;background:var(--yel);color:var(--navy);font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sh b{font-size:16px;color:var(--navy)}.sh span:last-child{font-size:12.5px;color:var(--muted)}
+#st2 .stream{max-height:640px}
+#st4 .stream{max-height:260px}
+.cmp.c3{grid-template-columns:1fr 1fr 1fr}
+.lh{margin:4px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--blue)}
+#st5 .pos{min-height:230px}#st5 .scr{min-height:150px;font-size:13px}
+#st1b .tbl{max-height:none}
+@media(max-width:1250px){.row1,.row2{grid-template-columns:1fr}.pipe{grid-template-columns:1fr 1fr}.pp::after{display:none}}
+.acts{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:#FAFCFF}
+.ah{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--blue);font-weight:800;margin:2px 0 6px}
+.ar{display:grid;grid-template-columns:24px 170px minmax(0,1fr);gap:6px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.ar i{font-style:normal}.ar b{color:var(--navy)}.ar span{color:var(--ink)}
+.ar.wait span,.ar.idle span,.ar.idle b{color:var(--muted)}.ar.na b,.ar.na span{color:#999}
 </style>
 </head>
 <body>
@@ -177,7 +204,7 @@ pre.light{background:#EEF1F7;color:#0A2463}
 <div class="tab on" id="t2">
 <section>
   <h2>Live visual demo</h2>
-  <p class="lead">The fleet is one POS provider's terminals across many merchants. Run a scenario: the diagnosis card answers <b>"Is it Telstra, or is it us?"</b>, the terminal screen shows what the merchant sees, and the Telstra API calls behind every decision are at the bottom. Click any terminal to inspect it.</p>
+  <p class="lead">Follow one outage through the product: <b>① Terminals → ② Telstra APIs → ③ Diagnose → ④ Action</b>. Run a scenario, then click any terminal to inspect it.</p>
   <div class="console">
     <div class="cbar">
       <button class="sc" data-s="subscribe"><span class="tag">201 / 207</span>Subscribe</button>
@@ -196,35 +223,52 @@ pre.light{background:#EEF1F7;color:#0A2463}
   </div>
 </section>
 
+<div class="pipe">
+  <div class="pp"><div class="t"><i>1</i>Terminals</div><div class="v" id="pv1"></div></div>
+  <div class="pp"><div class="t"><i>2</i>Telstra APIs</div><div class="v" id="pv2"></div></div>
+  <div class="pp"><div class="t"><i>3</i>Diagnose</div><div class="v" id="pv3"></div></div>
+  <div class="pp"><div class="t"><i>4</i>Action</div><div class="v" id="pv4"></div></div>
+</div>
+
 <section id="dashboard">
-  <div class="dash">
-    <div class="card">
+  <div class="row1">
+    <div class="stage" id="st1">
+      <div class="sh"><span class="n">1</span><b>Terminals</b><span>one POS provider's fleet, grouped by suburb</span></div>
       <svg id="map" viewBox="0 0 1000 705" role="img" aria-label="Store map"></svg>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>Primary OK</span><span><i style="background:var(--plan)"></i>Maintenance coming</span>
         <span><i style="background:#fff;border:3px solid var(--blue)"></i>Switched early</span><span><i style="background:var(--blue)"></i>Trading on backup</span>
         <span><i style="background:var(--out)"></i>Declining payments</span><span><i style="background:var(--fault)"></i>Device fault</span>
-        <span><i style="background:#0A2463;width:9px;height:9px"></i>Store group hub · stores in one group share a failure domain (the suburb Network Availability reports on)</span>
+        <span><i style="background:#0A2463;width:9px;height:9px"></i>Group hub · one failure domain (the suburb Network Availability reports on)</span>
       </div>
     </div>
-    <div class="card">
-      <div class="dx"><div class="diag" id="diag"></div>
-        <div class="pos"><div class="cap" id="posCap">POS terminal screen</div><div class="scr" id="posScr"></div><div class="keys"><span></span><span></span><span></span><span></span><span></span><span></span></div></div></div>
-      <div class="cmp"><div class="w"><b id="cWith">0</b>payments declined with nowcasting</div><div class="wo"><b id="cWithout">0</b>declined without it (same outage)</div></div>
-      <div class="cmp"><div class="tk"><b id="cTix">0 → 0</b>affected terminals → incidents<small>one ticket per outage, not one per merchant</small></div><div class="tk"><b id="cDisp">0</b>technician dispatches avoided<small>terminals attributed to a Telstra outage</small></div></div>
-      <div class="tbl"><table><thead><tr><th>Device</th><th>Backup paths</th><th>Active</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div class="meta"><span class="pth pu">usable</span> outside the failed area · <span class="pth pn">unusable</span> same carrier and area · <span class="pth pa">active</span></div>
+    <div class="stage" id="st2">
+      <div class="sh"><span class="n">2</span><b>Telstra APIs</b><span>Loss of Connectivity · Network Availability</span></div>
+      <div class="stream" id="hood"><div class="meta">No calls yet.</div></div>
     </div>
+  </div>
+  <div class="row2">
+    <div class="stage" id="st3">
+      <div class="sh"><span class="n">3</span><b>Diagnose</b><span>find the root cause</span></div>
+      <div class="diag" id="diag"></div>
+    </div>
+    <div class="stage" id="st4">
+      <div class="sh"><span class="n">4</span><b>Action</b><span>decision → action, per root cause</span></div>
+      <div class="acts" id="acts"></div>
+      <div class="cmp"><div class="w"><b id="cWith">0</b>payments declined with nowcasting</div><div class="wo"><b id="cWithout">0</b>declined without it (same outage)</div></div>
+      <div class="cmp c3"><div class="tk"><b id="cProt">0 → 0</b>alerts → terminals protected<small>at detection</small></div><div class="tk"><b id="cTix">0 → 0</b>affected terminals → incidents<small>one ticket per outage</small></div><div class="tk"><b id="cDisp">0</b>dispatches avoided<small>attributed to Telstra</small></div></div>
+      <h4 class="lh">Signal → Insight → Decision → Action</h4>
+      <div class="stream dlog" id="events"><div class="meta">Nothing yet. Subscribe the fleet or run a scenario.</div></div>
+    </div>
+  </div>
+  <div class="stage" id="st1b">
+    <div class="sh"><span class="n">1</span><b>Terminals · fleet table</b><span>backup paths and status per terminal · click a row to inspect</span></div>
+    <div class="tbl"><table><thead><tr><th>Device</th><th>Backup paths</th><th>Active</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="meta"><span class="pth pu">usable</span> outside the failed area · <span class="pth pn">unusable</span> same carrier and area · <span class="pth pa">active</span></div>
   </div>
 </section>
 
 <section>
-  <div class="console">
-    <div class="panes2">
-      <div class="pane"><h4>Signal → Insight → Decision → Action</h4><div class="stream dlog" id="events"><div class="meta">Nothing yet. Subscribe the fleet or run a scenario.</div></div></div>
-      <div class="pane"><h4>Telstra API calls and responses</h4><div class="stream" id="hood"><div class="meta">No calls yet.</div></div></div>
-    </div>
-  </div>
   <p class="foot">Simulated. Network Availability and Loss of Connectivity subscription payloads follow the TDev sandbox. The connectivity-loss callback is <b>SIMULATED</b>: Telstra does not publish its payload format. Limits: Loss of Connectivity has no reconnect event, so the APIs cannot tell when a terminal comes back, and no restore time is shown. Store router / SD-WAN signals are optional customer-side equipment (simulated). The demo clock is compressed: maintenance listed days ahead is shown minutes ahead, and Telstra’s record publication delay is shown as 40 seconds.</p>
 </section>
 </div>
@@ -267,7 +311,7 @@ function buildStores(){
 let S, Q, T, playing, last, liveTimer = 0;
 function reset(){
   const stores = buildStores();
-  S = { stores, byId:Object.fromEntries(stores.map(s => [s.id, s])), truth:{}, na:{}, pending:{}, seeds:{}, inc:{}, planned:{}, evn:0, registered:false, lastResp:{}, incN:0, attr:new Set(), focus:null };
+  S = { stores, byId:Object.fromEntries(stores.map(s => [s.id, s])), truth:{}, na:{}, pending:{}, seeds:{}, inc:{}, planned:{}, evn:0, registered:false, lastResp:{}, incN:0, attr:new Set(), focus:null, notified:new Set(), prot:null, lastApi:'' };
   Object.keys(SUBURBS).forEach(k => { S.truth[k] = []; S.na[k] = {}; S.seeds[k] = []; });
   Q = []; T = 0; playing = false; last = null;
   for (let t = 30; t <= 7200; t += 30) Q.push({t, type:'poll'});
@@ -287,19 +331,36 @@ function addTo(boxId, html, obj, err){
   const d = document.createElement('div'); d.className = 'ev'; d.innerHTML = html + `<pre${err ? ' class="err"' : ''}></pre>`;
   d.querySelector('pre').textContent = JSON.stringify(obj, null, 2); box.prepend(d); while (box.children.length > 14) box.lastChild.remove();
 }
-const hood = (label, req, obj, err, sim) => addTo('hood', `<div class="lab">${sim ? '<span class="simt">SIMULATED</span>' : '<span class="tl">Telstra</span>'}${label} <span>· ${wall(T).slice(11)}</span></div>${req ? `<div class="rq mono">${req.replace(/</g, '&lt;')}</div>` : ''}`, obj, err);
+const hood = (label, req, obj, err, sim) => (S.lastApi = (sim ? 'LoC callback (simulated)' : label.replace('Loss of Connectivity', 'LoC').replace('Network Availability', 'NA')) + (err ? ' · 503' : '') + ' · ' + wall(T).slice(11), addTo('hood', `<div class="lab">${sim ? '<span class="simt">SIMULATED</span>' : '<span class="tl">Telstra</span>'}${label} <span>· ${wall(T).slice(11)}</span></div>${req ? `<div class="rq mono">${req.replace(/</g, '&lt;')}</div>` : ''}`, obj, err));
 function dlog(kind, cls, html){
   const box = $('events'); if (box.firstChild?.classList?.contains('meta')) box.innerHTML = '';
   const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<time>${wall(T).slice(11)}</time><span class="k ${cls}">${kind}</span><span>${html}</span>`; box.prepend(d);
 }
 function emit(type, p){
   const sub = p.area ? SUBURBS[Object.keys(SUBURBS).find(k => SUBURBS[k].name === p.area.suburb)].label : '';
-  if (type === 'coverage.gap') { const d = p.devices[0]; dlog('Insight', 'ins', `Subscribed ${p.summary.monitored} of ${p.summary.registered} terminals (207). <b>${d.site}</b> returned 403 → monitoring gap, covered by area inference only. One 409 → already monitored.`); }
-  if (type === 'outage.detected') dlog('Insight', 'ins', `<b>${p.reporting} of ${p.monitored}</b> monitored terminals in <b>store group ${sub}</b> dropped within 90 s, but Telstra has no record yet → <b>outage detected for the whole group</b> (confidence ${p.cause.confidence}).`);
-  if (type === 'outage.confirmed') dlog('Insight', 'ins', `Network Availability <b>current[]</b> confirms a Telstra outage for <b>store group ${sub}</b> → <b>Telstra, not us</b>: no technician dispatch. ${p.notYetReporting} terminals not yet reporting are included.`);
-  if (type === 'outage.forecast') dlog('Insight', 'ins', `Network Availability <b>near_future[]</b>: planned maintenance in ${sub}, ${p.window.start.slice(11, 16)}–${p.window.end.slice(11, 16)}. Fail over 1 minute before.`);
-  if (type === 'outage.cleared') dlog('Insight', 'ins', `Record moved to <b>past[]</b>: ${sub} cleared. Switching stores back as they reconnect.`);
-  if (type === 'device.fault') dlog('Insight', 'ins', `<b>${p.device.site}</b>: no record in Network Availability, neighbours online${p.cause.evidence.includes('store_router_online') ? ', store router online (optional signal)' : ''} → <b>likely on-site / device issue</b> (${Math.round(p.cause.confidence * 100)}%), not Telstra. Check store equipment before escalating; backup paths won't help.`);
+  if (type === 'coverage.gap') { const d = p.devices[0];
+    dlog('Signal', 'sig', `Loss of Connectivity subscription: 207 partial success, ${p.summary.monitored} of ${p.summary.registered} terminals monitored.`);
+    dlog('Insight', 'ins', `<b>${d.site}</b> returned 403 → monitoring gap, covered by its group only. One 409 → already monitored.`); }
+  if (type === 'outage.detected') {
+    dlog('Insight', 'ins', `Root cause: <b>identifying</b>. ${p.reporting} of ${p.monitored} monitored terminals in <b>${sub}</b> dropped within 90 s; no Telstra record yet.`);
+    dlog('Decision', 'tix', `Activate backup for the whole group, consolidate into 1 ticket. Hold merchant notice and dispatch until the root cause is confirmed.`); }
+  if (type === 'outage.confirmed') {
+    dlog('Signal', 'sig', `Network Availability <b>current[]</b> record for ${sub}.`);
+    dlog('Insight', 'ins', `Root cause: <b>carrier outage confirmed</b> in ${sub}. ${p.notYetReporting} terminals not yet reporting are included.`);
+    dlog('Decision', 'tix', `Notify merchants, keep backup, 1 ticket, <b>no technician dispatch</b>.`);
+    dlog('Action', 'act', `Notified ${p.devices.length} merchants: "Telstra outage in your area. No need to call support."`); }
+  if (type === 'outage.forecast') {
+    dlog('Signal', 'sig', `Network Availability <b>near_future[]</b> record for ${sub}.`);
+    dlog('Insight', 'ins', `Root cause: <b>planned maintenance</b> in ${sub}, ${p.window.start.slice(11, 16)}–${p.window.end.slice(11, 16)}.`);
+    dlog('Decision', 'tix', `Notify merchants now, switch to backup 1 minute before, 1 planned event, no dispatch.`);
+    dlog('Action', 'act', `Notified ${p.devices.length} merchants: "Telstra maintenance ${p.window.start.slice(11, 16)}–${p.window.end.slice(11, 16)}."`); }
+  if (type === 'outage.cleared') {
+    dlog('Signal', 'sig', `Network Availability record moved to <b>past[]</b> for ${sub}.`);
+    dlog('Action', 'act', `${sub} cleared: switching stores back to primary as they reconnect.`); }
+  if (type === 'device.fault') {
+    dlog('Insight', 'ins', `Root cause: <b>local issue</b> at <b>${p.device.site}</b>. No Telstra record, neighbours online${p.cause.evidence.includes('store_router_online') ? ', store router online (optional signal)' : ''}.`);
+    dlog('Decision', 'tix', `Not Telstra: no backup switch, <b>dispatch a technician</b>.`);
+    dlog('Action', 'act', `${p.device.site}: merchant told to check equipment; technician dispatch requested.`); }
 }
 // ===================== Telstra: Loss of Connectivity (sandbox format) =====================
 function register(){
@@ -320,6 +381,7 @@ function register(){
 }
 function callback(s){   // ASSUMED payload
   hood('Loss of Connectivity callback — payload format assumed (not published by Telstra)', null, { subscriptionId:'00000000-0000-4000-8000-0' + s.msisdn, msisdn:s.msisdn, eventType:'LOSS_OF_CONNECTIVITY', eventTime:iso(T) }, false, true);
+  dlog('Signal', 'sig', `<b>${s.name}</b> lost connectivity (Loss of Connectivity callback).`);
   s.reported = true; S.seeds[s.sub].push({ id:s.id, t:T });
   naQuery(s.sub);
   coFailure(s.sub);
@@ -361,7 +423,7 @@ function coFailure(k){   // fleet-as-sensor: several devices in one area within 
   const all = storesIn(k), mon = all.filter(s => s.monitored !== false).length;
   const need = mon <= 1 ? Infinity : Math.max(2, Math.ceil(0.3 * mon));   // k-of-n; a group of one falls back to single-terminal logic
   if (recent.length >= need && !S.inc[k] && !S.planned[k]) {
-    S.incN++;
+    S.incN++; S.prot = { a:recent.length, t:all.length };
     S.inc[k] = { type:'network_outage', confirmed:false, confidence:0.72, evidence:[`co_failure_${recent.length}_of_${all.length}_devices_in_90s`, 'no_telstra_record_yet'], since:T };
     emit('outage.detected', { area:area(k), cause:{ type:'network_outage', confirmed:false, confidence:0.72, evidence:S.inc[k].evidence },
       devices:all.map(s => s.msisdn), reporting:recent.length, monitored:mon, recommendedActions:actions(all) });
@@ -371,7 +433,7 @@ function coFailure(k){   // fleet-as-sensor: several devices in one area within 
 function reason(k, prev){
   const na = S.na[k], all = storesIn(k), cur = na.current[0];
   if (cur && !S.inc[k]?.confirmed && !(cur.root_cause === 'Planned Maintenance' && S.planned[k])) {
-    if (!S.inc[k]) S.incN++;
+    if (!S.inc[k]) { S.incN++; S.prot = { a:all.filter(x => x.reported).length, t:all.length }; }
     const silent = all.filter(s => !s.reported).length;
     S.inc[k] = { type:cur.root_cause === 'Planned Maintenance' ? 'planned_maintenance' : 'network_outage', confirmed:true, confidence:0.96,
       evidence:['telstra_current_record', ...(S.inc[k]?.evidence || []).filter(e => e.startsWith('co_failure'))], since:S.inc[k]?.since ?? T };
@@ -423,7 +485,7 @@ function actions(list){
              : { msisdn:s.msisdn, action:'alternate_payment', why:bad.length ? 'secondary SIM is on the same carrier and area' : 'no backup path' }; });
 }
 function apply(list){
-  if (!$('optAuto').checked) { dlog('Decide', 'tix', 'Automated failover is off: stores stay on the mobile link until payments fail.'); return; }
+  if (!$('optAuto').checked) { dlog('Decision', 'tix', 'Automated failover is off: stores stay on the mobile link until switched manually.'); return; }
   const done = [], none = [];
   for (const s of list) { if (s.fault || s.active !== 'primary') continue; const b = best(s);
     if (b) { s.active = b; done.push(`${s.name} → <b>${PLABEL[b]}</b>`); } else if (!s.noPath && (s.noPath = true)) none.push(`${s.name}${s.paths.includes('sim_telstra') ? ' (2nd SIM is Telstra, same area)' : ' (no backup)'}`); }
@@ -490,6 +552,7 @@ function handle(ev){
   else if (ev.type === 'poll') { fallback(); if (S.registered) Object.keys(SUBURBS).forEach(k => { naQuery(k, true); switchBack(k); }); }
 }
 function integrate(dt){ for (const s of S.stores) if (!s.primaryUp && s.cause === 'network' && (S.inc[s.sub] || S.planned[s.sub])) S.attr.add(s.id);
+  for (const s of S.stores) if (S.inc[s.sub] || S.planned[s.sub] || s.fault) S.notified.add(s.id);
   if (dt <= 0) return; for (const s of S.stores) if (!s.primaryUp && s.cause === 'network') { s.base += dt / 60 * TX; if (s.active === 'primary') s.declined += dt / 60 * TX; } }
 function advance(dt){ const to = T + dt; while (Q.length && Q[0].t <= to) { const ev = Q.shift(); integrate(ev.t - T); T = Math.max(T, ev.t); handle(ev); } integrate(to - T); T = to; }
 function frame(ts){
@@ -545,12 +608,14 @@ function render(){
     const col = inc ? '#E5484D' : pl ? '#E0A800' : '#9DB5E0';
     $('sp-' + k).querySelectorAll('line').forEach(l => { l.setAttribute('stroke', col); l.setAttribute('stroke-width', inc || pl ? 2.4 : 1.6); });
     $('hub-' + k).setAttribute('fill', inc ? '#E5484D' : pl ? '#E0A800' : '#0A2463');
-    zt.textContent = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Telstra outage confirmed') : 'Detected · awaiting Telstra record') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : '';
+    zt.textContent = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Carrier outage confirmed') : 'Identifying root cause') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : '';
     if (inc) el('circle', { cx:SUBURBS[k].x, cy:SUBURBS[k].y, r:8, class:'radar' }, rg);
   }
   $('cTix').textContent = `${S.attr.size} → ${S.incN}`;
   $('cDisp').textContent = S.attr.size;
   renderDiag();
+  $('cProt').textContent = S.prot ? `${S.prot.a} → ${S.prot.t}` : '0 → 0';
+  renderPipe();
   $('cWith').textContent = Math.round(S.stores.reduce((a, s) => a + s.declined, 0));
   $('cWithout').textContent = Math.round(S.stores.reduce((a, s) => a + s.base, 0));
   const rowOf = s => { const [txt, cls] = stat(s);
@@ -559,7 +624,7 @@ function render(){
   const rowsHtml = Object.keys(SUBURBS).map(k => {
     const sb = SUBURBS[k], list = storesIn(k), inc = S.inc[k], pl = S.planned[k];
     const onB = list.filter(s => s.active !== 'primary').length, dec = list.filter(s => !s.primaryUp && s.cause === 'network' && s.active === 'primary').length;
-    const state = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Telstra outage confirmed') : 'Outage detected · awaiting Telstra record') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : 'No issue';
+    const state = inc ? (inc.confirmed ? (inc.type === 'planned_maintenance' ? 'Maintenance under way' : 'Carrier outage confirmed') : 'Identifying root cause') : pl ? 'Maintenance at ' + pl.start.slice(11, 16) : 'No issue';
     const cls = inc ? 'g-out' : pl ? 'g-plan' : 'g-ok';
     return `<tr class="grp ${cls}"><td colspan="4"><b>Group · ${sb.label} ${sb.pc}</b> · ${list.length} stores<span class="gs">${state}${inc || pl ? ` · ${onB} on backup · ${dec} declining` : ''}</span></td></tr>` + list.map(rowOf).join('');
   }).join('');
@@ -575,32 +640,52 @@ function diag(s){
   const NA = 'Network Availability', LOC = 'Loss of Connectivity';
   if (s.cause === 'device' || s.fault) {
     ev.push(['y', `1 of ${mon} monitored terminals lost connectivity`, LOC]);
-    ev.push(na.down ? ['w', 'Network Availability unavailable (503): inference only', NA] : ['n', `No outage record for ${sb.label}`, NA]);
+    ev.push(na.down ? ['w', 'Network Availability unavailable (503)', NA] : ['n', `No outage record for ${sb.label}`, NA]);
     ev.push(['n', `No co-failure: other terminals in the group still connected (${all.filter(x => x.id !== s.id && x.primaryUp).length}/${all.length - 1})`, LOC]);
     if (tel) ev.push(['y', 'Store router online, terminal LAN port down', 'Optional · store router']);
-    return { tone:'fault', ev,
-      vd: s.fault ? `Likely on-site / device issue · ${tel ? 95 : 78}%` : 'Single terminal down · watching',
-      ac: s.fault ? 'Not Telstra. Check store equipment before escalating; backup paths won’t help.' : 'Hold: wait 60 s or for a second terminal before deciding.' };
+    return { tone:'fault', ev, vd: s.fault ? 'Root cause: local issue' : 'Identifying root cause',
+      ac: s.fault ? 'Not Telstra: the terminal or store equipment.' : 'One terminal so far: waiting 60 s or for a second terminal.' };
   }
   if (inc && inc.type !== 'planned_maintenance') {
     ev.push(['y', `${reported} of ${mon} terminals lost connectivity within 90 s`, LOC]);
-    ev.push(na.current?.length ? ['y', 'Outage record found (current[])', NA] : na.down ? ['w', 'Network Availability unavailable (503): co-failure only', NA] : ['w', 'No record yet: Telstra publishes later', NA]);
-    const b = best(s);
-    return { tone:'out', ev, vd: inc.confirmed ? 'Telstra network outage · 96%' : 'Likely Telstra network outage · 72%',
-      ac: `Don’t dispatch a technician · ${reported} alerts → 1 incident · ${s.name}: ${b ? PLABEL[b] : 'no usable backup → offline mode / alternate device'}` };
+    ev.push(na.current?.length ? ['y', 'Outage record found (current[])', NA] : na.down ? ['w', 'Network Availability unavailable (503)', NA] : ['w', 'No record yet: Telstra publishes later', NA]);
+    return { tone:'out', ev, vd: inc.confirmed ? 'Root cause: carrier outage confirmed' : 'Identifying root cause',
+      ac: inc.confirmed ? `Telstra has recorded a network outage in ${sb.label}.` : 'Terminals dropped together; waiting for Telstra’s record.' };
   }
   if (pl) {
     ev.push(['y', `Planned maintenance ${hm(pl.start)}–${hm(pl.end)} (near_future[])`, NA]);
     if (all.some(x => !x.primaryUp)) ev.push(['y', `${reported} of ${mon} terminals lost connectivity as expected`, LOC]);
-    return { tone:'plan', ev, vd:'Telstra planned maintenance', ac:`Switch to backup at ${hm(pl.failoverAt)} and tell merchants in advance. No support tickets.` };
+    return { tone:'plan', ev, vd:'Root cause: planned maintenance', ac:`Telstra maintenance in ${sb.label}, ${hm(pl.start)}–${hm(pl.end)}.` };
   }
   if (!s.primaryUp && s.cause === 'network') {
     ev.push(['w', `${reported} of ${mon} terminals lost connectivity: waiting for a second`, LOC]);
     ev.push(['w', 'No record yet', NA]);
-    return { tone:'out', ev, vd:'Checking…', ac:'One alert so far: too early to blame Telstra or the store.' };
+    return { tone:'out', ev, vd:'Identifying root cause', ac:'One alert so far: too early to blame Telstra or the store.' };
   }
   if (s.monitored === false) return { tone:'gap', ev:[['w', 'Subscription returned 403: this terminal is not monitored', LOC]], vd:'Monitoring gap', ac:'Covered only by its group: if neighbours drop, it is included.' };
   return { tone:'', ev:[['y', s.monitored ? 'Subscribed to Loss of Connectivity' : 'Not subscribed yet', LOC]], vd:'No issue', ac:'Waiting for a Loss of Connectivity callback.' };
+}
+function act4(s){
+  const k = s.sub, all = storesIn(k), inc = S.inc[k], pl = S.planned[k], n = all.length, auto = $('optAuto').checked;
+  const onB = all.filter(x => x.active !== 'primary').length, noP = all.filter(x => !best(x)).length;
+  const B = 'Backup connectivity', M = 'Merchant notice', T_ = 'Outage ticket', D = 'Technician dispatch';
+  if (s.cause === 'device' || s.fault) { const f = s.fault; return [
+    f ? ['na', B, 'Not useful: the terminal itself is faulty'] : ['wait', B, 'Waiting for root cause'],
+    [f ? 'done' : 'wait', M, f ? `${s.name}: "Check your equipment"` : 'Waiting for root cause'],
+    [f ? 'done' : 'wait', T_, f ? '1 terminal → 1 ticket' : 'Waiting for root cause'],
+    [f ? 'done' : 'wait', D, f ? `<b>Dispatch</b> to ${s.name}` : 'On hold until root cause is known']]; }
+  if (inc && inc.type !== 'planned_maintenance') { const c = inc.confirmed; return [
+    [auto ? 'done' : 'wait', B, auto ? `${onB} switched${noP ? ` · ${noP} no backup → offline mode` : ''}` : 'Auto failover off: switch manually'],
+    [c ? 'done' : 'wait', M, c ? `Sent to ${n} merchants: "Telstra outage in your area"` : 'Waiting for Telstra’s record'],
+    ['done', T_, `${n} terminals → 1 incident`],
+    [c ? 'done' : 'wait', D, c ? '<b>Not needed</b>: carrier outage' : 'On hold until confirmed']]; }
+  if (pl) return [
+    [onB ? 'done' : 'wait', B, onB ? `${onB} switched before the window${noP ? ` · ${noP} no backup` : ''}` : `Scheduled for ${hm(pl.failoverAt)}`],
+    ['done', M, `Sent to ${n} merchants: "Maintenance ${hm(pl.start)}–${hm(pl.end)}"`],
+    ['done', T_, `${n} terminals → 1 planned event`],
+    ['done', D, '<b>Not needed</b>: planned maintenance']];
+  if (!s.primaryUp) return [B, M, T_, D].map(x => ['wait', x, 'Waiting for root cause']);
+  return [B, M, T_, D].map(x => ['idle', x, 'No incident']);
 }
 function posMsg(s, d){
   const pl = S.planned[s.sub], b = best(s);
@@ -614,13 +699,22 @@ function posMsg(s, d){
 function renderDiag(){
   const s = S.byId[S.focus] || S.stores[0], d = diag(s), sb = SUBURBS[s.sub];
   const box = $('diag'); box.className = 'diag ' + d.tone;
-  box.innerHTML = `<h5>Diagnosis · ${s.name} · group ${sb.label}</h5><div class="q">Is it Telstra, or is it us?</div>` +
+  box.innerHTML = `<h5>${s.name} · group ${sb.label}</h5><div class="q">Is it Telstra, or is it us?</div>` +
     d.ev.map(([c, t, src]) => `<div class="evi"><i class="${c}">${c === 'y' ? '✓' : c === 'n' ? '✗' : '⏳'}</i><span>${t}</span><span class="src${src.startsWith('Optional') ? ' opt' : ''}">${src}</span></div>`).join('') +
     `<div class="vd">→ ${d.vd}</div><div class="ac">${d.ac}</div>`;
-  const [cls, h, m] = posMsg(s, d);
-  $('posCap').textContent = `${s.name} · POS screen`;
-  $('posScr').className = 'scr ' + cls;
-  $('posScr').innerHTML = `<b>${h}</b>${m}<span class="st">${wall(T).slice(11, 16)} · ${s.primaryUp ? 'online' : s.active !== 'primary' ? 'on backup' : 'offline'}</span>`;
+  const rows = act4(s), ic = { done:'✅', wait:'⏳', na:'✖', idle:'—' };
+  const h = `<div class="ah">Recommended actions · group ${sb.label}</div>` + rows.map(([st, t, dsc]) => `<div class="ar ${st}"><i>${ic[st]}</i><b>${t}</b><span>${dsc}</span></div>`).join('');
+  if ($('acts').innerHTML !== h) $('acts').innerHTML = h;
+}
+function renderPipe(){
+  const mon = S.stores.filter(x => x.monitored).length, s = S.byId[S.focus] || S.stores[0], d = diag(s), rows = act4(s);
+  const app = rows.filter(r => r[0] !== 'na' && r[0] !== 'idle'), done = app.filter(r => r[0] === 'done').length;
+  const v = [S.registered ? `${mon} of ${S.stores.length} terminals monitored` : 'Not subscribed yet',
+    S.lastApi || 'No calls yet', d.vd, app.length ? `${done} of ${app.length} actions done` : 'Nothing to do'];
+  const on = [S.registered, !!S.lastApi, d.vd !== 'No issue', app.length > 0];
+  v.forEach((t, i) => { const e = $('pv' + (i + 1)), pp = e.parentElement;
+    if (e.textContent !== t) { e.textContent = t; if (t && !/^(No |Not |Nothing)/.test(t)) { pp.classList.add('hit'); clearTimeout(pp._t); pp._t = setTimeout(() => pp.classList.remove('hit'), 1400); } }
+    pp.classList.toggle('on', on[i]); });
 }
 
 // ===================== Controls =====================
